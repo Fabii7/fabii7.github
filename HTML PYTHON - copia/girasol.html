@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Regalo para Lila</title>
+<style>
+body{margin:0;padding:0;background:#87CEEB;overflow:hidden;font-family:'Arial',sans-serif;height:100vh;display:flex;align-items:center;justify-content:center;}
+
+/* REGALO */
+.gift{width:200px;height:200px;background:red;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);animation:bounce 1.5s infinite;box-shadow:0 5px 15px rgba(0,0,0,0.2);z-index:2;cursor:pointer;transition:all 0.5s ease;}
+.gift::before,.gift::after{content:"";position:absolute;background:gold;}
+.gift::before{width:30px;height:100%;left:85px;}
+.gift::after{width:100%;height:30px;top:85px;}
+.ribbon{position:absolute;top:-50px;left:60px;width:80px;height:50px;background:gold;border-radius:50% 50% 0 0;}
+@keyframes bounce{0%,100%{transform:translate(-50%,-50%) translateY(0);}50%{transform:translate(-50%,-50%) translateY(-15px);} }
+.texto{color:white;font-size:22px;text-shadow:2px 2px 4px black;position:absolute;top:calc(50% + 130px);left:50%;transform:translateX(-50%);z-index:2;}
+
+/* MENSAJE */
+.mensaje{position:absolute;top:30px;font-size:32px;font-family:'cursive',sans-serif;font-weight:bold;color:#FFD700;text-shadow:3px 3px 6px black;z-index:2;opacity:1;white-space:pre;}
+
+/* GIRASOLES PRINCIPALES */
+.girasol{position:absolute;bottom:120px;opacity:0;width:150px;height:150px;transform:scale(0);transition:opacity 2s ease, transform 3s ease;z-index:2;}
+.girasol.show{opacity:1; transform:scale(1);}
+#petalos{transform-origin:center;animation:girar 10s linear infinite;}
+@keyframes girar{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+
+/* RETRATO */
+.retrato{position:absolute;top:0;left:0;width:250px;height:auto;border-radius:15px;box-shadow:0 5px 15px rgba(0,0,0,0.3);z-index:2;opacity:0;transform:scale(0.5) rotate(0deg);transition:opacity 1s ease;}
+.retrato.show{opacity:1;animation:entrarGirar 3s forwards, flotando 4s ease-in-out infinite alternate;}
+@keyframes entrarGirar{
+  0%{top:0;left:0;transform:scale(0.5) rotate(0deg);}
+  100%{top:calc(35% - 125px);left:calc(50% - 125px);transform:scale(1) rotate(720deg);}
+}
+@keyframes flotando{0%{transform:translateX(0);}50%{transform:translateX(20px);}100%{transform:translateX(-20px);}}
+
+/* MINI GIRASOLES PARA EXPLOSIONES */
+.miniGirasol{position:absolute;width:40px;height:40px;opacity:1;transition:opacity 2s linear;}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="mensaje" id="mensaje"></div>
+
+<div class="gift" id="gift"><div class="ribbon"></div></div>
+<div class="texto">Presione aquí</div>
+
+<img src="lila.png" class="retrato" id="retrato">
+<audio id="audio" src="girasol.mp3" loop></audio>
+
+<script>
+const gift=document.getElementById('gift');
+const texto=document.querySelector('.texto');
+const mensaje=document.getElementById('mensaje');
+const audio=document.getElementById('audio');
+const retrato=document.getElementById('retrato');
+const body=document.body;
+
+// MINI GIRASOLES
+function crearMiniGirasol(x,y,color){
+  const mini=document.createElement('div');
+  mini.classList.add('miniGirasol');
+  mini.style.left=x+'px';
+  mini.style.top=y+'px';
+  mini.innerHTML=`
+    <svg viewBox="0 0 50 60">
+      <g>
+        <ellipse cx="25" cy="10" rx="5" ry="10" fill="${color}"/>
+        <ellipse cx="40" cy="20" rx="5" ry="10" fill="${color}" transform="rotate(45 40 20)"/>
+        <ellipse cx="45" cy="35" rx="5" ry="10" fill="${color}" transform="rotate(90 45 35)"/>
+        <ellipse cx="40" cy="50" rx="5" ry="10" fill="${color}" transform="rotate(135 40 50)"/>
+        <ellipse cx="25" cy="55" rx="5" ry="10" fill="${color}" transform="rotate(180 25 55)"/>
+        <circle cx="25" cy="30" r="5" fill="saddlebrown"/>
+      </g>
+    </svg>`;
+  body.appendChild(mini);
+
+  const angle=Math.random()*2*Math.PI;
+  const speed=Math.random()*6+2;
+  let vx=Math.cos(angle)*speed;
+  let vy=Math.sin(angle)*speed;
+  let frame=0;
+  function mover(){
+    const rect=mini.getBoundingClientRect();
+    mini.style.left=(rect.left+vx)+'px';
+    mini.style.top=(rect.top+vy)+'px';
+    vy+=0.1;
+    mini.style.opacity=1 - frame*0.02;
+    frame++;
+    if(frame<50){requestAnimationFrame(mover);} else{mini.remove();}
+  }
+  mover();
+}
+
+function explosionGirasoles(){
+  const x=Math.random()*window.innerWidth;
+  const y=Math.random()*window.innerHeight/2;
+  const colores=['gold','orange','yellow'];
+  for(let i=0;i<10;i++){crearMiniGirasol(x,y,colores[Math.floor(Math.random()*colores.length)]);}
+}
+function animateExplosions(){explosionGirasoles(); setTimeout(animateExplosions,500);}
+
+// GIRASOLES GRANDES
+function crearGirasol(x){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("class","girasol");
+  svg.setAttribute("viewBox","0 0 200 250");
+  svg.style.left=x+"px";
+  svg.innerHTML=`
+    <g id="petalos">
+      <ellipse cx="100" cy="40" rx="20" ry="40" fill="gold"/>
+      <ellipse cx="160" cy="70" rx="20" ry="40" fill="gold" transform="rotate(45 160 70)"/>
+      <ellipse cx="180" cy="130" rx="20" ry="40" fill="gold" transform="rotate(90 180 130)"/>
+      <ellipse cx="160" cy="180" rx="20" ry="40" fill="gold" transform="rotate(135 160 180)"/>
+      <ellipse cx="100" cy="200" rx="20" ry="40" fill="gold" transform="rotate(180 100 200)"/>
+      <ellipse cx="40" cy="180" rx="20" ry="40" fill="gold" transform="rotate(225 40 180)"/>
+      <ellipse cx="20" cy="120" rx="20" ry="40" fill="gold" transform="rotate(270 20 120)"/>
+      <ellipse cx="40" cy="60" rx="20" ry="40" fill="gold" transform="rotate(315 40 60)"/>
+    </g>
+    <circle cx="100" cy="120" r="40" fill="saddlebrown"/>
+    <rect x="95" y="160" width="10" height="80" fill="green"/>
+    <ellipse cx="75" cy="200" rx="20" ry="40" fill="green" transform="rotate(-30 75 200)"/>
+    <ellipse cx="125" cy="200" rx="20" ry="40" fill="green" transform="rotate(30 125 200)"/>
+  `;
+  body.appendChild(svg);
+  setTimeout(()=>svg.classList.add("show"),200);
+}
+
+// ESCRIBIR MENSAJE LETRA POR LETRA
+function escribirMensaje(texto, elemento){
+  elemento.textContent = "";
+  let i = 0;
+  const interval = setInterval(()=>{
+    if(i < texto.length){
+      elemento.textContent += texto.charAt(i);
+      i++;
+    } else { clearInterval(interval); }
+  }, 100);
+}
+
+gift.addEventListener("click",()=>{
+  gift.style.transform="translate(-50%,-50%) scale(0)";
+  gift.style.opacity="0";
+  texto.style.opacity="0";
+  audio.play().catch(()=>{});
+  retrato.classList.add("show");
+  animateExplosions();
+
+  let posiciones=[200,400,600,800,1000];
+  posiciones.forEach((pos,i)=>setTimeout(()=>crearGirasol(pos),i*2000));
+
+  escribirMensaje("FELIZ DIA LILA EN ESTE DIA DE LAS FLORES AMARILLAS", mensaje);
+});
+</script>
+</body>
+</html>
